@@ -1,0 +1,60 @@
+EXERCÍCIO 6 — RELATÓRIO DE VENDAS COM FUNÇÕES DE ARRAY
+
+
+DECISÕES DE PROJETO:
+
+- Uso restrito de foreach:
+  Seguindo a regra do exercício, o foreach foi usado exclusivamente para agrupar/
+  acumular valores por chave em totaisPor(), totaisPorMes() e quantidadePorProduto()
+  (e na exibição HTML). Somas simples usaram array_sum(array_column(...)), filtros
+  usaram array_filter e ordenações usaram usort / uksort / ksort com <=>.
+
+- Arredondamento monetário:
+  Todos os valores numéricos intermediários e totais são arredondados com
+  round(..., 2) para evitar imprecisões de ponto flutuante (como 249.10000000000002).
+  A formatação em reais ("R$ 1.234,56") ocorre apenas na exibição via moeda().
+
+- Paginação e limites:
+  A função paginar() normaliza porPagina < 1 para 1, ajusta pagina < 1 para 1 e
+  pagina > totalPaginas para totalPaginas (quando há itens). Em lista vazia, devolve
+  itens = [], pagina = 1 e totalPaginas = 0 sem erro ou divisão por zero.
+
+
+LABORATÓRIO DE CHAVES (L1 A L4) E ORDENAÇÃO SOBRE CÓPIA:
+
+- L1: array_keys(array_filter($vendas, ...pagas...)) (sem array_values)
+  Resultado: chaves com buracos correspondentes às posições originais das vendas
+  pagas (ex.: 0, 1, 3, 4, 6, 7, 8, 9, 11), pois array_filter preserva chaves.
+
+- L2: array_keys(vendasPagas($vendas))
+  Resultado: chaves sequenciais 0, 1, 2, 3, 4, 5, 6, 7, 8, pois vendasPagas()
+  aplica array_values() ao final do array_filter().
+
+- L3: $r = sort($copia); var_dump($r);
+  Resultado: $r vale bool(true), porque sort() ordena o array no lugar e devolve
+  um booleano indicando sucesso — não o array ordenado. $copia passa a conter
+  os nomes dos clientes em ordem crescente, com chaves renumeradas (0..11).
+
+- L4: array_keys(array_unique(array_column($vendas, 'cliente')))
+  Resultado: chaves 0, 1, 3, 8, 9 (buracos), pois array_unique() mantém a chave
+  original da primeira ocorrência de cada valor único.
+
+- Por que ordenarVendas() precisa ordenar uma cópia (e o que aconteceria se não fizesse isso)?
+  Porque usort() ordena o array diretamente no lugar. Se ordenasse $vendas sem
+  copiar, a lista original mudaria de ordem e afetaria outras seções do relatório
+  que dependem da ordem original (como a busca por primeira ocorrência/empate,
+  a comparação com a ordem original e os testes de imutabilidade).
+
+
+RESPOSTAS E OBSERVAÇÕES IMPORTANTES:
+
+- Caso "Épices" em quantidadePorProduto:
+  Entre os produtos empatados com quantidade 2 (Confiture, Miel, Moutarde, Tisane
+  e Épices), "Épices" aparece por último porque a ordenação usa strcmp() por
+  bytes em UTF-8, onde "É" (dois bytes UTF-8 iniciados em 0xC3) fica após letras
+  ASCII simples na comparação byte a byte.
+
+- Divisão por zero no ticket médio em listas vazias ou sem vendas pagas:
+  Quando $pagas === 0, dividir $totalPago por $pagas causaria DivisionByZeroError.
+  A função resumoGeral() verifica $pagas > 0 antes de calcular e retorna null
+  para ticketMedio, maiorVendaPaga e menorVendaPaga quando não há vendas pagas.
