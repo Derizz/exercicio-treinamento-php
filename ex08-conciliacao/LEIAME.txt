@@ -1,0 +1,98 @@
+
+EXERCÍCIO 8 — CONCILIAÇÃO DE ESTOQUE E A ARMADILHA DAS CHAVES
+
+
+LABORATÓRIO DE CHAVES (L1 A L7) E COMPARAÇÃO <=> VS STRCMP
+
+- L1 (array_keys($sistema) e gettype($sku) no foreach):
+  Chaves que viram int: '123', '45', '9001' e '7' (inteiro sem zero à esquerda).
+  Chaves que ficam string: '00123', '045', 'A-100' e 'B-200' (zeros à esquerda
+  preservam string; alfanuméricos também permanecem string).
+  Referência: Dia 3, Parte 1, item 1.3 (Regras das chaves).
+
+- L2 (count(array_merge($sistema, $contagem)) vs count($sistema + $contagem)):
+  array_merge() renumera chaves numéricas sequencialmente (0, 1, 2...), perdendo
+  a identidade dos SKUs numéricos como '123', '45', '9001', '7' e '8' e somando
+  itens renumerados. Já o operador + une arrays preservando chaves e dando
+  prioridade às chaves já existentes no array da esquerda ($sistema).
+
+- L3 ($sistema + $contagem em '123', '9001' e 'B-200'):
+  O array da esquerda ($sistema) vence quando a chave já existe. Assim, '123'
+  mantém 4 (e não 6), '9001' mantém 12 (e não 11) e 'B-200' mantém null (e não
+  0). Isso mostra que o operador + sozinho não serve para atualizar saldos com a
+  contagem nem para detectar divergências.
+
+- L4 (in_array vs array_key_exists com '123' e '0123'):
+  * in_array('123', array_keys($sistema), true) -> false, porque array_keys()
+    retornou int(123), e a busca estrita (true) exige string '123'.
+  * in_array('123', array_keys($sistema)) -> true por comparação frouxa.
+  * in_array('0123', array_keys($sistema)) -> dá falso positivo true porque,
+    sem comparação estrita, '0123' e int(123) são avaliados como iguais numericamente.
+  * array_key_exists('0123', $sistema) -> false, pois a chave '0123' não existe
+    no array $sistema.
+
+- L5 (array_key_exists('B-200', $sistema) vs isset($sistema['B-200'])):
+  array_key_exists('B-200', $sistema) devolve true (a chave existe no array),
+  enquanto isset($sistema['B-200']) devolve false (pois o valor associado é null).
+
+- L6 (ksort($copia) vs ksort($copia, SORT_STRING)):
+  ksort() sem flag ordena numericamente as chaves inteiras antes ou em ordem
+  numérica (ex.: 7, 45, 123, 9001), misturando critérios. ksort($copia, SORT_STRING)
+  ordena as chaves como strings, alinhando-se à ordenação textual esperada
+  para SKUs.
+
+- L7 (Chave int passada sem normalizarSku em declare(strict_types=1)):
+  Em modo estrito, passar uma chave int (como 123) a uma função tipada como
+  string $sku sem converter antes gera TypeError. Por isso normalizarSku() é
+  aplicada em toda leitura de chave.
+
+- Por que usort com <=> daria ordem diferente de strcmp para estes SKUs?
+  Porque <=> compara strings numéricas como números (ex.: '7' < '45' < '123' < '9001'),
+  enquanto strcmp() compara byte a byte como texto ('00123', '045', '123', '45',
+  '7', '8', '9001', 'A-100', 'B-200', 'C-300'). Com <=>, '7' viria antes de '45'
+  e '123', alterando a ordem textual exigida para códigos SKU.
+
+
+RESPOSTAS ÀS PERGUNTAS:
+
+1 Quais SKUs viram int e quais ficam string? Qual é a regra?
+   Viram int: '123', '45', '9001', '7' (e '8' em $contagem). Ficam string: '00123',
+   '045', 'A-100', 'B-200' (e 'C-300'). Regra: chaves numéricas inteiras sem zero à
+   esquerda viram int; chaves com zero à esquerda ou não numéricas ficam string.
+
+2 O que array_merge faz de errado aqui e qual alternativa foi usada?
+   array_merge() renumera chaves numéricas inteiras a partir de 0, destruindo os
+   SKUs numéricos como chaves. Em vez disso, listarSkus() percorre as chaves de
+   $sistema e $contagem normalizando com normalizarSku() e montando a união sem
+   duplicatas.
+
+3 Por que in_array('0123', array_keys($sistema)) dá true para SKU inexistente?
+   Por causa da comparação frouxa (==) quando o terceiro argumento true é omitido:
+   '0123' é convertido numericamente para 123, que coincide com int(123) presente
+   em array_keys($sistema).
+
+4 Por que isset($sistema['B-200']) seria um erro em saldo_ausente?
+   Porque 'B-200' existe em $sistema com valor null. isset() retorna false para
+   null, fazendo o código tratar 'B-200' como inexistente no sistema em vez de
+   classificá-lo como saldo_ausente.
+
+5 Por que a classificação precisa de array_key_exists para o SKU 045 (saldo 0)?
+   Porque o saldo de '045' é 0 (zero), que é um valor válido e presente no
+   sistema (somente_sistema), não ausência. Usar array_key_exists() confirma a
+   presença da chave independentemente de o valor ser 0 ou null.
+
+6 Quais funções exigem normalizarSku e o que aconteceria sem ela?
+   listarSkus(), classificarSku(), conciliar(), gerarAjustes() e skusParecidos().
+   Sem ela, chaves int vindas de foreach poderiam causar TypeError em modo estrito
+   ao chamar funções com parâmetro string $sku.
+
+7 Como isso se relaciona com GTINs com zero à esquerda no Módulo B?
+   Assim como SKUs ('00123' vs '123', '045' vs '45'), GTINs de 14 dígitos começados
+   em zero ('03000123456789') permanecem string, enquanto GTINs de 13 dígitos sem
+   zero à esquerda ('3000123456789') viram int quando usados como chave de array.
+   Tratar ambos corretamente evita colisões e erros de tipo no catálogo.
+
+8 Qual teste falhou primeiro na tentativa e o que revelou?
+   Ao testar ordenação e buscas/comparações com chaves numéricas, o uso de comparação
+   numérica ou sem normalização de chave trocou a ordem de códigos numéricos e
+   exigiu normalizarSku((string) ...) antes de chamar funções estritas.

@@ -1,0 +1,98 @@
+EXERCÍCIO 7 — IMPORTADOR DE CONTATOS A PARTIR DE TEXTO COLADO
+
+
+REGRAS EM PALAVRAS (NA ORDEM DE VERIFICAÇÃO):
+
+1 Separação e ignoradas:
+   O texto é dividido por qualquer quebra de linha (\n, \r\n ou \r) com
+   preg_split('/\R/', ...). A contagem de linhas começa em 1 e inclui todas as
+   linhas. Linhas vazias após trim() ou iniciadas por '#' são contadas em
+   "ignoradas" e não entram como aceitas nem como rejeitadas.
+
+2 Quantidade de campos:
+   A linha (após trim) é dividida por ';' e cada campo recebe trim(). Deve haver
+   exatamente 4 campos (nome, e-mail, telefone, cidade). Se não houver, recusa
+   com motivo "campos".
+
+3 Nome:
+   Colapsa múltiplos espaços internos em um único espaço, converte para título
+   mantendo as partículas (da, de, do, das, dos, e) em minúsculas exceto quando
+   forem a primeira palavra. Mede o comprimento em caracteres com mb_strlen(..., 'UTF-8')
+   e exige entre 2 e 80 caracteres. Se falhar, recusa com motivo "nome".
+
+4 E-mail:
+   Aplica trim() e mb_strtolower(..., 'UTF-8') e valida com filter_var(..., FILTER_VALIDATE_EMAIL).
+   Se falhar, recusa com motivo "email".
+
+5 Telefone:
+   Aceita apenas caracteres numéricos, espaços, parênteses, hífen e ponto; extrai
+   os dígitos e exige 10 ou 11 dígitos (DDD + número), formatando como
+   (DD) NNNN-NNNN ou (DD) NNNNN-NNNN. Se falhar, recusa com motivo "telefone".
+
+6 Duplicado:
+   Compara o e-mail normalizado contra os e-mails já aceitos anteriormente.
+   Se já tiver sido aceito, recusa com motivo "duplicado" citando a linha do
+   primeiro registro. E-mails de linhas rejeitadas não entram na lista de vistos.
+
+7 Cidade:
+   Aplica a mesma formatação de título com partículas; se ficar vazia, vira
+   "não informada".
+
+
+DECISÕES E OBSERVAÇÃO DO CASO G ("da"):
+
+- Caso G ("da"):
+  O nome "da" após trim e mb_convert_case(..., MB_CASE_TITLE, 'UTF-8') vira "Da"
+  e possui 2 caracteres (mb_strlen('Da', 'UTF-8') === 2), atendendo ao intervalo
+  de 2 a 80 caracteres. Por estar na primeira posição (índice 0), a regra de não
+  abaixar partículas na primeira palavra mantém "Da".
+  Decisão: Manter a regra literal da especificação neste exercício (aceitar "Da"
+  por ter 2 caracteres e ser a primeira palavra), e documentar que em um sistema
+  real de cadastro de pessoas seria recomendável exigir ao menos duas palavras ou
+  tratar partículas isoladas como caso especial de revisão.
+
+
+RESPOSTAS ÀS PERGUNTAS:
+
+
+1 Regras em palavras na ordem de verificação:
+   Descritas na Seção 1 acima (campos -> nome -> e-mail -> telefone -> duplicado).
+
+2 Por que a numeração das linhas conta as linhas ignoradas? O que se perderia?
+   Porque o usuário cola o texto original no editor/formulário e confere o erro
+   pelo número da linha visual do texto. Se as linhas vazias e comentários não
+   fossem contados, os números de linha apontariam para posições erradas do texto
+   original e confundiriam mensagens como "E-mail já importado na linha N".
+
+3 Por que preg_split('/\R/') e não explode("\n", ...)? Qual dos textos quebraria?
+   Porque explode("\n", ...) não remove o '\r' de quebras Windows (\r\n) nem
+   quebra linhas separadas apenas por '\r' (Mac antigo). Tanto $textoWindows
+   (que deixaria '\r' preso ao último campo e quebraria e-mails/telefones) quanto
+   $textoMac (que ficaria em uma única linha) teriam problemas com explode("\n", ...).
+
+4 Por que strlen não serve para o tamanho do nome (cite um nome do teste A)?
+   Porque strlen() conta bytes, não caracteres UTF-8. Por exemplo, em "Édson Filho",
+   a letra "É" ocupa 2 bytes em UTF-8, fazendo strlen() contar 1 byte a mais do que
+   a quantidade real de caracteres (12 em vez de 11).
+
+5 Por que ordenar com strcmp deixaria o Édson Filho por último, e como semAcentos resolve?
+   Em UTF-8, "É" começa com o byte 0xC3, que na tabela ASCII/byte fica depois
+   das letras maiúsculas/minúsculas simples, empurrando "Édson Filho" para o fim.
+   Usar semAcentos() converte "Édson Filho" para "edson filho" antes da comparação,
+   colocando-o na ordem alfabética correta antes de "José dos Santos".
+
+6 O que acontece se validar duplicado antes do e-mail? Qual caso mostra o problema?
+   Uma linha com e-mail malformado ou inválido que repetisse um e-mail já visto
+   seria marcada como "duplicado" em vez de "email", mascarando o erro de formato
+   do e-mail. Isso ficaria evidente ao repetir uma linha com e-mail inválido após
+   uma linha válida.
+
+7 Por que processarLinha recebe $emailsVistos em vez de usar uma variável global?
+   Porque receber $emailsVistos por parâmetro torna a função explícita, previsível,
+   fácil de testar isoladamente e livre de acoplamento a estado global escondido.
+
+8 Qual das linhas do teste A deu mais trabalho, e por quê?
+   A linha 10 ("carlos eduardo; carlos@example.com; 11 98888-7777"), por ter
+   apenas 3 campos (faltando a cidade), exigindo que a validação de quantidade de
+   campos ocorra antes de acessar índices fixos de array para evitar avisos de
+   chave inexistente.
