@@ -1,0 +1,36 @@
+<?php
+
+return [
+    'pt' => [
+        'menu_inicio' => 'Início',
+        'menu_produtos' => 'Produtos',
+        'menu_contato' => 'Contato',
+        'titulo_inicio' => 'Início',
+        'titulo_produtos' => 'Produtos',
+        'titulo_contato' => 'Contato',
+        'saudacao' => 'Olá, %s!',
+        'boas_vindas' => 'Bem-vindo à Loja Lyon.',
+        'label_msg' => 'Mensagem',
+        'placeholder_msg' => 'Sua mensagem',
+        'botao_enviar' => 'Enviar',
+        'voce_disse' => 'Você disse: %s',
+        'msg_longa' => 'Mensagem muito longa (máximo 200 caracteres).',
+        'rodape' => 'Loja Lyon %s',
+    ],
+    'fr' => [
+        'menu_inicio' => 'Accueil',
+        'menu_produtos' => 'Produits',
+        'menu_contato' => 'Contact',
+        'titulo_inicio' => 'Accueil',
+        'titulo_produtos' => 'Produits',
+        'titulo_contato' => 'Contact',
+        'saudacao' => 'Bonjour, %s !',
+        'boas_vindas' => 'Bienvenue à Loja Lyon.',
+        'label_msg' => 'Message',
+        'placeholder_msg' => 'Votre message',
+        'botao_enviar' => 'Envoyer',
+        'voce_disse' => 'Vous avez dit : %s',
+        'msg_longa' => 'Message trop long (maximum 200 caractères).',
+        'rodape' => 'Loja Lyon %s',
+    ],
+];
