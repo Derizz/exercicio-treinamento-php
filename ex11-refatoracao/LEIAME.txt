@@ -1,0 +1,39 @@
+Exercicio 11: Refatoracao de um Arquivo Monolitico
+-----------------------------------------------------
+
+1. O que o programa faz e como abrir:
+Refatora o monolito original/loja.php em uma aplicacao modular e segura na pasta novo/, preservando o comportamento esperado para o uso normal e corrigindo falhas de XSS, validacao, acessibilidade, links e protecao de diretorios.
+- Como abrir no navegador:
+  - `http://localhost:8080/ex11-refatoracao/novo/index.php`
+  - `http://localhost:8080/ex11-refatoracao/novo/produtos.php`
+  - `http://localhost:8080/ex11-refatoracao/novo/contato.php`
+
+2- Contrato de comportamento (16 itens):
+
+1. index.php -> Contem "Olá, visitante!" e "Bem-vindo à Loja Lyon."
+2. index.php?nome=Ana -> Contem "Olá, Ana!"
+3. index.php?nome=<b>Ana</b> -> Contem "Olá, &lt;b&gt;Ana&lt;/b&gt;!" e nao contem "<b>Ana</b>"
+4. index.php?nome[]=x -> Contem "Olá, visitante!", sem aviso e sem "Array"
+5. index.php?nome= (41 letras) -> Contem "Olá, visitante!" e nao contem o nome longo
+6. index.php?lang=fr -> Contem <html lang="fr">, Accueil, Produits, Contact e "Bonjour, visitante !"
+7. index.php?lang=de / FR / [] / <script> -> Mantem <html lang="pt"> e nao contem <script> nem lang="de"
+8. produtos.php -> 3 itens <li> com R$ 18,90, R$ 12,50 e R$ 14,00 e nomes escapados inclusive em title
+9. contato.php (GET) -> Contem <label e type="submit", sem "Você disse"
+10. contato.php (POST msg=<script>alert(1)</script>) -> Escapa o payload e nao executa <script>
+11. contato.php (POST msg[]=x) -> Exibe formulario sem aviso, sem "Você disse" e sem "Array"
+12. contato.php (POST com 201 letras) -> Exibe "Mensagem muito longa (máximo 200 caracteres)." e nao exibe a mensagem
+13. produtos.php?lang=fr -> Links do menu com lang=fr e apenas Produits com aria-current="page"; sem lang=pt
+14. produtos.php (padrao) -> Links sem lang (index.php, produtos.php, contato.php) e sem lang=pt
+15. src/dados.php e layout/cabecalho.php no navegador -> Retornam HTTP 403
+16. Copiar pasta novo/ para outro local do servidor -> Funciona sem erros de require
+
+3- Respostas as perguntas do exercicio:
+
+1. Defeito mais perigoso do monólito e por que: a impressao direta sem escape de entradas externas (como $_GET['nome'], $_GET['lang'], $_POST['msg'] e nomes de produtos), permitindo XSS refletido/armazenado. Exemplo de URL: `loja.php?p=inicio&nome=<script>alert(1)</script>`.
+2. Por que $pagina == 'inicio' e um problema: usa comparacao frouxa (==) em vez de estrita (===), podendo gerar coercao de tipo inesperada em outros cenarios.
+3. Por que a pagina "nao encontrada" deve devolver 404 e nao 200: retornar 200 engana navegadores, usuarios e mecanismos de busca dizendo que o recurso existe quando nao existe.
+4. Por que o parametro p foi removido em vez de validado: cada pagina passou a ter seu proprio arquivo (index.php, produtos.php, contato.php), eliminando um parametro de roteamento desnecessario e deixando recursos inexistentes para o 404 do servidor.
+5. Por que require_once __DIR__ e nao caminho relativo: __DIR__ resolve o caminho a partir do diretorio do arquivo atual, evitando falhas quando o script e incluido de outro diretorio ou movido de pasta.
+6. Por que o lang do <html> vem de escolherIdioma() e nao de $_GET['lang'] direto: garante apenas idiomas permitidos e escapa a saida, evitando valores invalidos ou injecao no atributo lang.
+7. Por que o formulario nao tem action e por que o botao tem type="submit": sem action, o formulario envia para a propria URL atual preservando query string; type="submit" deixa explicito o comportamento de envio do botao.
+8. Quantas linhas mudou para acrescentar sobre.php e quantas mudaria no monolito: apenas o item do menu em src/config.php, textos em src/textos.php e o arquivo sobre.php, sem alterar layout/ nem funcoes; no monolito seria necessario editar o bloco condicional central e duplicar estrutura/regras.

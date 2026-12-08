@@ -1,0 +1,36 @@
+COMPARACAO - Exercicio 11: Antes e Depois da Refatoracao
+-----------------------------------------------------------
+
+1- Tabela de defeitos encontrados no monólito (original/loja.php):
+
+1. Trecho: <?= $nome ?> | Familia: XSS | Correcao: escape com e() em index.php | Verificacao: item 3 do contrato
+2. Trecho: <html lang="<?= $lang ?>"> | Familia: XSS | Correcao: escolherIdioma() + e() em layout/cabecalho.php | Verificacao: item 7 do contrato
+3. Trecho: <title><?= $nomeSite ?></title> | Familia: XSS | Correcao: titulo completo escapado com e() em layout/cabecalho.php | Verificacao: verificacao de layout
+4. Trecho: <li title="<?= $p['nome'] ?>"><?= $p['nome'] ?> | Familia: XSS | Correcao: e($nomeProduto) no <li> e no title em produtos.php | Verificacao: item 8 do contrato
+5. Trecho: <p>Você disse: <?= $_POST['msg'] ?></p> | Familia: XSS | Correcao: lerTextoPost() + e() em contato.php | Verificacao: item 10 do contrato
+6. Trecho: $pagina = $_GET['p'] ?? 'inicio'; | Familia: Parametros sem validacao | Correcao: remocao de p e paginas dedicadas (index.php, produtos.php, contato.php) | Verificacao: estrutura de rotas
+7. Trecho: $lang = $_GET['lang'] ?? 'pt'; | Familia: Parametros sem validacao | Correcao: escolherIdioma() com lista permitida em src/funcoes.php | Verificacao: item 7 do contrato
+8. Trecho: $nome = $_GET['nome'] ?? 'visitante'; | Familia: Parametros sem validacao | Correcao: validacao is_string, trim e limite de 40 caracteres em index.php | Verificacao: itens 4 e 5 do contrato
+9. Trecho: isset($_POST['msg']) com $_POST['msg'][] | Familia: Parametros sem validacao | Correcao: lerTextoPost() rejeita nao-string e textos > 200 caracteres em contato.php | Verificacao: itens 11 e 12 do contrato
+10. Trecho: $pagina == 'inicio' | Familia: Comparacoes e tipos | Correcao: comparacoes estritas (=== e !==) e declare(strict_types=1) | Verificacao: inspecao de codigo
+11. Trecho: function preco($v) sem tipos e sem strict_types | Familia: Comparacoes e tipos | Correcao: declare(strict_types=1) e formatarPreco(float $valor): string em src/funcoes.php | Verificacao: item 8 do contrato
+12. Trecho: else: <h1>Página não encontrada</h1> | Familia: Respostas HTTP | Correcao: paginas proprias e 404 do servidor para caminhos inexistentes | Verificacao: configuracao de rotas e 404
+13. Trecho: configuracao, dados, funcao, layout e conteudo no mesmo arquivo | Familia: Organizacao | Correcao: separacao em src/config.php, src/dados.php, src/textos.php, src/funcoes.php e layout/ | Verificacao: estrutura da pasta novo/
+14. Trecho: <a href="loja.php?p=inicio&lang=<?= $lang ?>"> | Familia: HTML e acessibilidade / Links | Correcao: url() com http_build_query + e(), <main id="conteudo">, link pular, aria-current, <label> e button type="submit" | Verificacao: itens 9, 13 e 14 do contrato
+15. Trecho: ausencia de protecao de pastas | Familia: Protecao de arquivos | Correcao: .htaccess com Require all denied em src/ e layout/ | Verificacao: item 15 do contrato
+
+2- Numeros: antes e depois:
+
+- Quantidade de arquivos: 1 arquivo monolitico (loja.php) -> 11 arquivos no projeto novo (3 paginas, 2 arquivos de layout, 4 arquivos em src/, 2 arquivos .htaccess) alem da linha de base e documentacao.
+- Locais onde o esqueleto HTML (<!DOCTYPE html>, <head>, rodape) e definido: 1 monolito misturado -> 2 arquivos compartilhados (layout/cabecalho.php e layout/rodape.php).
+- Linhas alteradas para acrescentar a quarta pagina: apenas configuracao de menu em src/config.php, textos em src/textos.php e a nova pagina (sem mexer em layout/ nem src/funcoes.php).
+- Pontos que imprimem dados de fora e defesa usada:
+  1. $_GET['lang'] -> escolherIdioma() + e()
+  2. $_GET['nome'] -> validacao de string/tamanho + e()
+  3. $_POST['msg'] -> lerTextoPost() (limite 200 chars e tipo string) + e()
+  4. Dados de produtos ($produtos) -> formatarPreco() + e() em texto e title
+
+3- Comparacao do HTML (antes/ vs. novo/):
+- Inicio (antes/inicio.html vs. novo/index.php): passa a incluir link "Pular para o conteudo", <nav> gerado por dados com aria-current="page", <main id="conteudo"> e valores escapados.
+- Produtos (antes/produtos.html vs. novo/produtos.php): o & em links passa a ser escapado como &amp;, e os nomes com <b> e aspas aparecem escapados com seguranca no <li> e no atributo title.
+- Contato (antes/contato.html vs. novo/contato.php): formulario passa a ter <label>, button type="submit", validacao de tamanho/tipo via lerTextoPost() e escape na exibicao da mensagem.
