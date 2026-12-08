@@ -1,0 +1,285 @@
+EXERCÍCIO 9 — MURAL DE RECADOS À PROVA DE XSS
+
+================================================
+
+
+
+1. O que o programa faz:
+
+
+
+Exibe um mural de recados com dados potencialmente hostis (tags HTML, aspas,
+
+esquemas perigosos em URLs e injeções de CSS) sem executar scripts nem
+
+quebrar a estrutura HTML. Inclui:
+
+- Funções de escape e formatação: e(), textoComQuebras()
+
+- Funções de validação e leitura segura: enderecoSeguro(), corSegura(), lerBusca()
+
+- Funções de montagem e filtro: tituloDaPagina(), renderizarRecado(),
+
+  filtrarRecados(), renderizarMural() e verificarHtml()
+
+- Formulário de busca via GET (parâmetro q), verificador automático sobre o
+
+  HTML do mural e seção de testes com resumo calculado.
+
+
+
+2. Como abrir em localhost:
+
+
+
+1. Coloque a pasta ex09-mural/ dentro do diretório público do servidor
+
+   (ex.: htdocs/ex09-mural ou www/ex09-mural).
+
+2. Inicie o Apache/PHP e acesse:
+
+   http://localhost:8080/ex09-mural/mural.php
+
+   (ajuste a porta conforme o seu ambiente local).
+
+
+
+3. Decisões tomadas e o que não ficou pronto:
+
+
+
+- Decisões:
+
+  * Uso de declare(strict_types=1); no topo de mural.php e comparações
+
+    estritas (=== e !==).
+
+  * Escape aplicado na saída conforme o contexto de cada dado; funções de
+
+    renderização devolvem string sem echo.
+
+  * enderecoSeguro() restringe URLs a http/https com host válido ou caminhos
+
+    internos iniciados por uma única barra (/), bloqueando //, /\ e caracteres
+
+    de controle.
+
+  * corSegura() aceita hex de 3 ou 6 dígitos e nomes da lista permitida,
+
+    devolvendo em minúsculas ou caindo no padrão quando inválido.
+
+- O que não ficou pronto:
+
+  * Todos os requisitos obrigatórios foram concluídos. Os itens de bônus
+
+    opcional (cabeçalhos HTTP e verificação extra de atributos) não foram
+
+    incluídos nesta versão.
+
+
+
+4. Tabela de contextos:
+
+
+Contexto no HTML            | Defesa usada                  | O que aconteceria sem a defesa
+
+----------------------------|-------------------------------|---------------------------------------------
+
+Autor no texto (<h2>)       | e($autor)                     | Tags como <script> seriam interpretadas
+
+Autor no title / data-autor | e($autor) com aspas duplas    | Aspas quebraríam ou injetariam atributos
+
+Texto do recado (<p>)       | textoComQuebras() = nl2br(e())| HTML executável ou <br /> impresso literal
+
+Atributo href do site       | enderecoSeguro() + e() + rel  | javascript:, data: ou //evil.example rodariam
+
+Estilo / cor (border-color) | corSegura() + e()             | Injeção de propriedades CSS maliciosas
+
+Termo q no value do input   | lerBusca() + e() em aspas     | Quebra do atributo value e XSS via atributo
+
+Termo q no texto de busca   | lerBusca() + e()              | XSS refletido na página ao pesquisar
+
+<title> da página           | e(tituloDaPagina($recados))   | </title><script> fecharia o título e rodaria
+
+
+
+5. Testes de ataque pela URL (?q=...):
+
+
+
+Resultados verificados no navegador e no código-fonte (Ctrl+U):
+
+
+
+1. ?q=<script>alert(1)</script>
+
+   - Código-fonte: exibido como &lt;script&gt;alert(1)&lt;/script&gt; tanto no
+
+     atributo value="" do input quanto no texto "Resultados para: ...".
+
+   - Comportamento: nenhum alerta foi executado; o texto foi tratado como
+
+     busca comum (0 recados encontrados).
+
+
+
+2. ?q="><img src=x onerror=alert(1)>
+
+   - Código-fonte: aspas e sinais de maior/menor escapados para
+
+     &quot;&gt;&lt;img src=x onerror=alert(1)&gt;, mantendo o atributo value=""
+
+     íntegro.
+
+   - Comportamento: nenhuma imagem foi carregada e o evento onerror não
+
+     executou.
+
+
+
+3. ?q=autofocus onfocus="alert(1)
+
+   - Código-fonte: a aspa dupla foi convertida em &quot; dentro de
+
+     value="autofocus onfocus=&quot;alert(1)", impedindo a criação de novos
+
+     atributos no <input>.
+
+   - Comportamento: nenhum foco automático ou script foi disparado.
+
+
+
+4. ?q=</title><script>alert(1)</script>
+
+   - Código-fonte: o <title> permaneceu intacto (pois usa tituloDaPagina()) e o
+
+     termo na página apareceu escapado como
+
+     &lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;.
+
+   - Comportamento: nenhuma tag foi fechada indevidamente e nenhum alerta
+
+     executou.
+
+
+
+5. ?q= (61 letras "a")
+
+   - Código-fonte: lerBusca() limitou o termo a exatos 60 caracteres "a" no
+
+     value do campo e no texto de resultados (via mb_strlen/mb_substr).
+
+   - Comportamento: funcionou sem erros ou avisos, respeitando o limite máximo.
+
+
+
+6. ?q[]=x
+
+   - Código-fonte: lerBusca() verificou is_string($_GET['q']), rejeitou o
+
+     array e devolveu '', mantendo value="" e exibindo todos os 7 recados.
+
+   - Comportamento: nenhum aviso (Warning) ou TypeError foi gerado na tela.
+
+
+
+6. Respostas às perguntas do exercício:
+
+
+1 Tabela de contextos: respondida na seção 4 acima.
+
+
+
+2 Por que nl2br(e($texto)) e não e(nl2br($texto))?
+
+   Porque nl2br(e($texto)) escapa primeiro o conteúdo do usuário (transformando
+
+   <, >, &, aspas em entidades) e só depois insere <br /> como tag HTML válida.
+
+   Se fizéssemos e(nl2br($texto)), o próprio <br /> gerado pelo PHP seria
+
+   escapado para &lt;br /&gt; e apareceria escrito na tela em vez de quebrar a
+
+   linha.
+
+
+
+3 Por que um atributo HTML precisa estar entre aspas, e por que ENT_QUOTES importa?
+
+   Sem aspas (ou com aspas não escapadas), espaços e caracteres especiais
+
+   permitem injetar novos atributos (como onmouseover=...). ENT_QUOTES garante
+
+   que tanto aspas duplas (") quanto aspas simples (') sejam convertidas em
+
+   entidades (&quot; e &#039;), protegendo atributos delimitados por qualquer
+
+   um dos dois tipos de aspa.
+
+
+
+4 Por que e() não basta para o href (cite o caso do Recado 3)? E por que não
+
+   basta para style?
+
+   No Recado 3, o site é javascript:alert(1): e() não altera o texto
+
+   javascript:alert(1), então o navegador ainda pode tratá-lo como esquema
+
+   executável se for colocado em href sem validação prévia com enderecoSeguro().
+
+   Em style, e() evita quebrar a tag HTML, mas não impede que um valor malicioso
+
+   como red; background:url(...) altere o estilo da página caso não passe por
+
+   corSegura().
+
+
+
+5 Por que o resultado de e('&') é &amp;, e quando isso é um bug de verdade?
+
+   Porque '&' é o caractere de início de entidade HTML e vira &amp; para não
+
+   ser interpretado como entidade incompleta ou inválida. Isso vira um bug
+
+   quando o dado já vem previamente escapado e você chama e() de novo
+
+   (escape duplo), gerando &amp;amp; na tela.
+
+
+
+6 Por que escapar na saída e não ao receber o dado?
+
+   Porque o mesmo dado pode ser usado em contextos diferentes (texto HTML,
+
+   atributo, URL, JSON, banco, busca) ou alterado depois. Escapar na saída
+
+   garante a codificação exata exigida pelo destino final sem corromper o dado
+
+   armazenado ou processado.
+
+
+
+7 O que o ENT_SUBSTITUTE evita?
+
+   Substitui sequências de bytes inválidas na codificação informada (UTF-8)
+
+   pelo caractere de substituição Unicode (U+FFFD) em vez de retornar uma
+
+   string vazia, evitando perda silenciosa de dados ou comportamentos inesperados
+
+   com bytes inválidos.
+
+
+
+8 Por que o verificador automático não substitui o escape (o que ele não
+
+   consegue achar)?
+
+   Verificadores baseados em padrões/expressões no HTML gerado não enxergam a
+
+   intenção semântica de todos os contextos, não cobrem todas as variações de
+
+   sintaxe ou codificação em navegadores e não substituem a aplicação
+
+   correta de e(), enderecoSeguro() e corSegura() em cada ponto de saída.
