@@ -1,0 +1,44 @@
+________________________________________________________________
+
+LEIAME - Exercicio 09: Mural de Recados a Prova de XSS
+________________________________________________________________
+
+1. O que o programa faz e como abrir:
+
+O arquivo `mural.php` exibe um mural com 7 recados contendo dados normais e entradas hostis (tags `<script>`, `<img>`, `<b>`, atributos `onmouseover=`, esquemas `javascript:` e `data:`, protocolos `//` e cores com injeção de CSS).
+
+ Como abrir no navegador: `http://localhost:8080/ex09-mural/mural.php` (ou na porta configurada no seu servidor local).
+
+ Decisoes tomadas: todas as funcoes retornam valores sem usar `echo`; o escape e feito na saida com `e()` (`ENT_QUOTES | ENT_SUBSTITUTE`, `UTF-8`); `textoComQuebras()` aplica `nl2br(e($texto))`; `enderecoSeguro()` aceita apenas `http://`/`https://` com host valido ou caminhos internos iniciando por `/` (sem `//` ou `/\`); `corSegura()` aceita hex de 3 ou 6 digitos e a lista de cores permitidas em minusculas; `verificarHtml()` detecta codigos sem duplicacao (`script`, `img`, `negrito`, `href`, `evento`, `title`).
+
+ O que ficou por fazer / bonus opcionais: cabecalhos HTTP extras (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) e codigo `atributo` adicional na `verificarHtml` ficam como melhorias opcionais.
+
+2. Tabela de contextos:
+
+| Contexto no HTML | Defesa aplicada | O que aconteceria sem a defesa |
+| --- | --- | --- |
+| Autor no texto (`<h2>`, link) | `e($autor)` | Executaria HTML/JS injetado (ex.: `<script>alert(1)</script>`) |
+| Autor em atributos (`title`, `data-autor`) | `e($autor)` com aspas duplas | Quebra do atributo ou injecao de eventos (`on...=`) |
+| Texto do recado (`<p>`) | `textoComQuebras()` -> `nl2br(e($texto))` | `<b>`, `<img>` ou `onmouseover=` executariam; sem `e()` antes de `nl2br`, `<br />` viraria texto literal |
+| `href` do site | `enderecoSeguro()` + `e(...)` + `rel` em `http(s)` | `javascript:alert(1)` ou `data:` executariam ao clicar; `//evil.example` causaria open redirect |
+| Cor em `style="border-color: ..."` | `corSegura()` + `e(...)` | Injecao de CSS (ex.: `red; background:url(...)`) quebrando o estilo |
+| Termo de busca no `value` e no texto | `lerBusca()` + `e($termoBusca)` | XSS refletido via `?q=...` quebrando `<input>` ou o corpo da pagina |
+| `<title>` da pagina | `e(tituloDaPagina($recados))` | `</title><script>...` fecharia o titulo prematuramente e executaria script |
+
+3 Respostas as perguntas do exercicio:
+1. Tabela de contextos: respondida na secao 2 acima.
+2. Por que `nl2br(e($texto))` e nao `e(nl2br($texto))`? Porque escapando primeiro e aplicando `nl2br` depois, os caracteres especiais do texto viram entidades seguras e as quebras de linha viram `<br />` real. Se fizer `e(nl2br($texto))`, o `<br />` tambem e escapado e aparece escrito como `&lt;br /&gt;` na tela.
+3. Por que atributos precisam de aspas e por que `ENT_QUOTES` importa? Sem aspas, um espaco encerra o atributo e permite injetar outros atributos. `ENT_QUOTES` escapa tanto aspas duplas (`&quot;`) quanto aspas simples (`&#039;`), impedindo sair de atributos delimitados por qualquer uma delas.
+4. Por que `e()` nao basta para `href` (caso do Recado 3) e para `style`? No Recado 3, `javascript:alert(1)` nao precisa de `<` ou `>` para ser perigoso: ao clicar no link, o navegador executa o codigo JavaScript. Em `style`, valores com `;` e `url(...)` alteram propriedades CSS mesmo escapando HTML.
+5. Por que `e('&amp;')` vira `&amp;amp;` e quando e bug? Porque `&` vira `&amp;`, e o `amp;` continua com `&` literal, que e escapado de novo. E um bug quando um dado ja escapado e passado de novo para `e()` (duplo escape).
+6. Por que escapar na saida e nao ao receber o dado? Porque o dado bruto pode ser reutilizado em outros contextos, armazenado ou exibido em formatos diferentes; o escape depende do contexto exato de saida.
+7. O que `ENT_SUBSTITUTE` evita? Evita que bytes invalidos em UTF-8 facam `htmlspecialchars` retornar uma string vazia `""`, substituindo o byte invalido pelo caractere de substituicao (`U+FFFD`).
+8. Por que o verificador automatico nao substitui o escape? Ele faz verificacoes por padroes/regex no HTML gerado e nao entende toda a gramatica HTML, contextos complexos ou vetores sutis; o escape adequado na saida e que garante a seguranca.
+
+4 Testes de ataque pela URL (?q=...):s
+1. `?q=<script>alert(1)</script>` -> Sem execucao de script; no `Ctrl+U`, aparece escapado (`&lt;script&gt;alert(1)&lt;/script&gt;`).
+2. `?q="><img src=x onerror=alert(1)>` -> Nao fecha o `<input>` nem dispara `onerror`; aparece escapado no codigo-fonte.
+3. `?q=autofocus onfocus="alert(1)` -> Aspas e atributos ficam contidos no `value` escapado, sem foco/execucao indevida.
+4. `?q=</title><script>alert(1)</script>` -> Nao fecha o `<title>` nem executa script; aparece escapado no fonte.
+5. `?q=` + 61 letras `a` -> Limitado a 60 caracteres pela `lerBusca()`, sem erro ou aviso.
+6. `?q[]=x` -> Tratado com seguranca por `is_string`, sem `Warning` ou `TypeError`.
