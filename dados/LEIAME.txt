@@ -1,0 +1,35 @@
+=========================================================
+EXERCÍCIO DIA 5 - MURAL DE SUGESTÕES
+=========================================================
+
+1. REGRAS DOS CAMPOS (Escrito antes da programação)
+- nome: Campo opcional. Deve passar por trim (remoção de espaços nas pontas) e ter no máximo 40 caracteres (contados com mb_). Se for enviado vazio (ou não for texto), o sistema assume o valor "Anônimo".
+- categoria: Campo obrigatório. Deve corresponder estritamente a uma das três opções válidas: "infra", "ensino" ou "eventos".
+- mensagem: Campo obrigatório. Deve passar por trim e conter entre 5 e 280 caracteres (mb_). Quebras de linha são permitidas no conteúdo.
+- Geral: Qualquer campo extra não esperado (ex: id, admin) deve ser ignorado. Campos enviados como array (ex: nome[]=x) devem ser tratados como vazios.
+
+---------------------------------------------------------
+(As seções abaixo serão preenchidas após a implementação e testes)
+
+2. O QUE ACONTECE COM F5 SEM O POST-REDIRECT-GET?
+[Preencher após o teste C4]
+
+3. POR QUE ?msg= ACEITA CÓDIGO E NÃO TEXTO LIVRE?
+[Preencher após o teste C5]
+
+4. POR QUE GERAR ID NA TRAVA E GRAVAR COM TEMPORÁRIO + RENAME?
+[Preencher após os testes de arquivo]
+
+5. QUAL TESTE FALHOU PRIMEIRO E O QUE REVELOU?
+[Preencher durante a depuração]
+
+6. REGISTRO DOS TESTES (C1 a C9)
+- C1 (POST vazio): 
+- C2 (POST com arrays): 
+- C3 (POST válido -> 303 -> GET): 
+- C4 (F5 após envio): 
+- C5 (Parâmetro ?msg=): 
+- C6 (Método PUT -> 405): 
+- C7 (Payload XSS): 
+- C8 (Acesso direto dados/sugestoes.json -> 403): 
+- C9 (JSON corrompido -> 500):
