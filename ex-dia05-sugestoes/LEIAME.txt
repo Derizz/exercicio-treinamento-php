@@ -1,0 +1,39 @@
+MURAL DE SUGESTÕES
+--------------------------------------
+
+
+1 Estrutura do projeto:
+- sugestoes.php: contém as funções utilitárias, validação, leitura/gravação atômica em JSON com bloqueio (flock), controlador HTTP com tratamento de exceções (set_exception_handler) e interface HTML acessível.
+- dados/.htaccess: configura "Require all denied" para bloquear acesso direto via navegador aos arquivos da pasta dados/.
+- dados/sugestoes.json: arquivo JSON gerado automaticamente para armazenar as sugestões enviadas.
+
+2 Como executar localmente:
+- Coloque a pasta do projeto dentro de htdocs (ex.: C:\xampp\htdocs\ex-dia05-sugestoes).
+- Inicie o Apache no XAMPP e acesse http://localhost:8080/ex-dia05-sugestoes/sugestoes.php no navegador.
+
+3 Resumo dos testes realizados:
+
+A Validação (validarSugestao)
+- Envio válido padrão: sem erros.
+- Nome com espaços ao redor ('  Ana  '): aceito e normalizado para 'Ana'; nome vazio: vira 'Anônimo'; nome acima do limite: erro de tamanho.
+- Campos extras na requisição (ex.: id = 9, admin = 1): ignorados.
+- Múltiplos erros simultâneos (ex.: categoria e mensagem inválidas): ambos os erros retornados, preservando o nome digitado.
+- Mensagem vazia / em branco / ausente / não-string: erro de mensagem obrigatória ('Escreva a sugestão.').
+- Mensagem com 4 caracteres: erro de tamanho; mensagem de 5 a 280 caracteres: válida; mensagem com 281 caracteres: erro de tamanho.
+- Categoria inválida ou ausente: erro de categoria ('Escolha uma categoria.').
+
+B Persistência e arquivo (executados em cópia temporária)
+- lerSugestoes com arquivo inexistente: retorna array vazio ([]).
+- criarSugestao duas vezes seguidas + lerSugestoes: gera IDs sequenciais 1 e 2 e persiste ambos os registros.
+- maisRecentesPrimeiro sobre a lista: retorna ordem decrescente (IDs 2, 1) sem alterar o array original.
+- Após gravação: arquivo permanece em JSON válido e nenhum arquivo temporário (.tmp) permanece na pasta.
+- lerSugestoes com conteúdo JSON corrompido ('{'): lança exceção.
+- textoDaMensagem('criada'): retorna 'Sugestão enviada. Obrigado!'; entradas inválidas ('<script>', ['criada'], null): retornam null.
+
+C Testes HTTP (curl e navegador)
+- GET em sugestoes.php: retorna HTTP 200 com formulário (method="post", sem action, com <label> em todos os campos) e lista de sugestões (nome, categoria, mensagem com quebras de linha preservadas e data). Com ?msg=criada, exibe o aviso correspondente.
+- POST inválido: retorna HTTP 200 reexibindo os valores digitados e mensagens de erro associadas aos campos via aria-invalid e aria-describedby.
+- POST válido: grava a sugestão e responde HTTP 303 redirecionando para sugestoes.php?msg=criada.
+- Método HTTP não permitido (ex.: PUT/DELETE): retorna HTTP 405 com cabeçalho Allow: GET, POST.
+- Exceção não tratada: retorna HTTP 500 com mensagem genérica ao usuário e registra o detalhe técnico no error_log.
+- Acesso direto a dados/sugestoes.json via HTTP: bloqueado por dados/.htaccess (Require all denied).

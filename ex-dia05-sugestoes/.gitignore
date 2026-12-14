@@ -1,0 +1,3 @@
+﻿dados/*.json
+dados/*.lock
+dados/*.tmp.*
